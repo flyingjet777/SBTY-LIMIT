@@ -30,7 +30,7 @@ h1{font:600 clamp(30px,6vw,40px)/1 "Barlow Condensed",sans-serif;letter-spacing:
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;max-width:640px;margin:0 auto}
 @media(orientation:landscape) and (min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(14px,3vw,28px);max-width:none}}
 form{display:grid;gap:10px}
-.top{margin:0 0 4px}.top .seg button{background:var(--card)}
+.top .datebtn.hd{margin:0!important;width:auto;min-height:32px;padding:2px 4px;font:600 20px/1 "Barlow Condensed",sans-serif}
 .top .seg button[aria-pressed=true]{background:var(--acc)}
 .datebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:38px;border-bottom:1px solid var(--line);margin:0;font-size:16px;color:var(--ink);cursor:pointer}
 .datebtn .dt::after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect x='1' y='2.5' width='12' height='10.5' rx='2' fill='none' stroke='%23888'/%3E%3Cpath d='M1 6h12M4 1v3M10 1v3' stroke='%23888'/%3E%3C/svg%3E") no-repeat}
@@ -105,7 +105,10 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 <h1 class="ttl">STBY·RESV LIMIT</h1>
 <div class="grid">
 <form id="f" autocomplete="off" onsubmit="return false">
-<div class="top"><div class="seg" id="typeSeg"><button type="button" data-v="stbyA">STBY<small>0700-1900</small></button><button type="button" data-v="stbyB">STBY<small>1100-2300</small></button><button type="button" data-v="resv">RESV<small>0000-2400</small></button></div></div>
+<section class="card top">
+    <header><h2>DATE</h2><button type="button" class="datebtn hd" data-k="d" aria-label="근무일"><span class="dt" id="dDt">날짜 선택</span></button></header>
+    <div class="seg" id="typeSeg"><button type="button" data-v="stbyA">STBY<small>0700-1900</small></button><button type="button" data-v="stbyB">STBY<small>1100-2300</small></button><button type="button" data-v="resv">RESV<small>0000-2400</small></button></div>
+  </section>
   <section class="card">
     <header><h2>DUTY</h2><span class="v" id="vDuty"></span></header>
     <label for="fl">편명</label><select id="fl" style="width:100%"></select>
@@ -185,17 +188,19 @@ const flOpts=(el,list)=>{el.innerHTML='<option value="">직접 입력</option>'+
 flOpts($('fl'),DEP);flOpts($('pf'),ARR);
 
 const t0=nowK(),isoD=v=>new Date(v*60000).toISOString().slice(0,10);
-let st={type:'stbyA',fl:'OZ202',sD:isoD(t0+1440),sh:12,sm:30,rh:1,rm:35,pf:'OZ201',pD:isoD(t0),ph:15,pm:35,tt:60,prep:30,cD:'',ch:'',cm:''};
+let st={type:'stbyA',dD:isoD(t0),fl:'OZ202',sD:isoD(t0+1440),sh:12,sm:30,rh:1,rm:35,pf:'OZ201',pD:isoD(t0),ph:15,pm:35,tt:60,prep:30,cD:'',ch:'',cm:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s)}catch(e){}
+// dates always start from the day the app is opened
+st.dD=isoD(t0);st.sD=st.dD;st.pD=isoD(t0-1440);st.cD='';st.ch='';st.cm='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const seg=(id,val)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==String(val))};
 const F=['fl','sh','sm','rh','rm','pf','ph','pm','ch','cm'];
 const load=()=>{for(const k of F)$(k).value=st[k];$('th').value=Math.floor(st.tt/60);$('tm').value=st.tt%60;seg('typeSeg',st.type);seg('prepSeg',st.prep)};
 
+const dm=(d,h,m)=>d?Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),+h,+m)/60000:null;
 function calc(){
-  const dm=(d,h,m)=>d?Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),+h,+m)/60000:null;
   const S=dm(st.sD,st.sh,st.sm),P=dm(st.pD,st.ph,st.pm);
-  for(const k of ['s','p','c'])$(k+'Dt').textContent=st[k+'D']?day(dm(st[k+'D'],0,0)):'날짜 선택';
+  for(const k of ['d','s','p','c'])$(k+'Dt').textContent=st[k+'D']?day(dm(st[k+'D'],0,0)):'날짜 선택';
   const C=(!st.cD||st.ch===''||st.cm==='')?null:dm(st.cD,st.ch,st.cm);
   const w=WIN[st.type];
   $('winTxt').textContent=w[2];
@@ -205,7 +210,7 @@ function calc(){
   if(S==null){$('L').textContent='--:--';$('verd').innerHTML='';$('strip').innerHTML='';return}
   const R=S-(st.rh*60+st.rm),Dp=R-st.tt,L=Dp-st.prep;
   // duty band is on the report date
-  const D=Math.floor(R/1440)*1440,WS=D+w[0]*60,WE=D+w[1]*60;
+  const D=dm(st.dD,0,0)??Math.floor(R/1440)*1440,WS=D+w[0]*60,WE=D+w[1]*60;
   $('L').textContent=hm(L);$('L').style.color='';
   $('Ld').textContent=`${day(L)} · 준비 ${st.prep}분 + 이동 ${dur(st.tt)}`;
   E.push([L,'콜 수신 마감','이 시각까지 콜을 받아야 출두 가능','acc'],[Dp,'자택 출발','',''],[R,'인천공항 출두',`STD − ${st.rh}:${pad(st.rm)}`,'acc'],[S,'STD'+(st.fl?' '+st.fl:''),'','']);
@@ -218,7 +223,7 @@ function calc(){
     E.push([WS,'STBY 시작','',''],[WE,'STBY 종료','','']);
     V.push(R>=WS&&R<=WE?['ok','대기 시간대 안의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 안에 있습니다. 대기 시작 전에도 임무 부여가 가능합니다`]:['warn','대기 시간대 밖의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 밖입니다. 이 STBY로 부여 가능한 근무인지 확인이 필요합니다`]);
   }else{
-    const T=R-720;E.push([T,'출두 12시간 전','이후 콜은 동의 필요','cons'],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
+    const T=R-720;E.push([T,'SHOWUP 12시간 전','이후 콜은 동의 필요','cons'],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
     if(C!=null)V.push(C<=T?['warn','수행 의무 (12시간 이전 부여)',`콜 ${hm(C)} ≤ 기준 ${day(T)} ${hm(T)}. 특별한 사유 없으면 수행해야 합니다`]:['cons','동의 필요 (12시간 이내 부여)',`콜 ${hm(C)} > 기준 ${day(T)} ${hm(T)}. 동의하지 않으면 거부할 수 있습니다`]);
     else V.push(['','12시간 기준',`${day(T)} ${hm(T)} 이전 콜은 수행 의무, 이후 콜은 동의 필요`]);
   }
@@ -250,7 +255,7 @@ const drawCal=()=>{const sel=st[calK+'D'],td=isoD(nowK());const first=new Date(D
 const place=()=>{const b=document.querySelector(`.datebtn[data-k=${calK}]`),bx=calEl.firstChild;if(!b||!bx)return;const r=b.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=bx.offsetWidth,h=bx.offsetHeight;
   let left=Math.min(Math.max(8,r.left+r.width/2-w/2),vw-w-8),top=r.bottom+6;if(top+h>vh-8)top=Math.max(8,r.top-h-6);bx.style.left=left+'px';bx.style.top=top+'px'};
 const openCal=k=>{calK=k;const v=st[k+'D']||isoD(nowK());calY=+v.slice(0,4);calM=+v.slice(5,7)-1;drawCal();calEl.hidden=false;place()};
-const pick=iso=>{st[calK+'D']=iso;if(calK=='c'){if(st.ch==='')st.ch=0;if(st.cm==='')st.cm=0}calEl.hidden=true;load();upd()};
+const pick=iso=>{st[calK+'D']=iso;if(calK=='d'){st.sD=iso;st.pD=isoD(dm(iso,0,0)-1440)}if(calK=='c'){if(st.ch==='')st.ch=0;if(st.cm==='')st.cm=0}calEl.hidden=true;load();upd()};
 calEl.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===calEl){calEl.hidden=true;return}if(!b)return;
   if(b.dataset.n){calM+=+b.dataset.n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}drawCal();place()}
   else if(b.dataset.d)pick(b.dataset.d);else if(b.dataset.t)pick(isoD(nowK()));else if(b.dataset.x)calEl.hidden=true});
