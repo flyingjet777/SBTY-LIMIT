@@ -84,7 +84,7 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 .verd li{font-size:13px;color:rgba(255,255,255,.8);padding-left:16px;position:relative}
 .verd li::before{content:"";position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
 .verd li b{color:#fff;font-weight:600;margin-right:6px}
-.verd .ok::before{background:#5fd08e}.verd .bad::before{background:#ff7a6e}.verd .warn::before{background:#f0b34a}
+.verd .ok::before{background:#5fd08e}.verd .cons::before{background:#ff5a4e;box-shadow:0 0 0 3px rgba(255,90,78,.3)}.verd .bad::before{background:#ff7a6e}.verd .warn::before{background:#f0b34a}
 .verd .bad b{color:#ffb1a8}
 .strip{margin:14px 0 0;padding:12px 14px;list-style:none;background:var(--card);border-radius:14px}
 .strip li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:4px 0 4px 16px;position:relative;align-items:baseline;border-left:1px solid var(--line)}
@@ -94,6 +94,7 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 .strip .ev{font-size:13px}.strip .ev small{display:block;color:var(--mute);font-size:11px}
 .strip .acc::before{border-color:var(--acc);background:var(--acc)}
 .strip .bad::before{border-color:var(--bad)}.strip .ok::before{border-color:var(--ok)}
+.strip .cons::before{border-color:var(--bad);background:var(--bad)}.strip .cons .ev{color:var(--bad)}
 .strip .call::before{border-color:var(--warn);background:var(--warn)}
 .note{font-size:11px;color:var(--mute);margin:8px 2px 0}
 @media(prefers-reduced-motion:no-preference){.seg button{transition:background .15s,color .15s}}
@@ -217,8 +218,8 @@ function calc(){
     E.push([WS,'STBY 시작','',''],[WE,'STBY 종료','','']);
     V.push(R>=WS&&R<=WE?['ok','대기 시간대 안의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 안에 있습니다. 대기 시작 전에도 임무 부여가 가능합니다`]:['warn','대기 시간대 밖의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 밖입니다. 이 STBY로 부여 가능한 근무인지 확인이 필요합니다`]);
   }else{
-    const T=R-720;E.push([T,'출두 12시간 전','이후 콜은 동의 필요',''],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
-    if(C!=null)V.push(C<=T?['warn','수행 의무 (12시간 이전 부여)',`콜 ${hm(C)} ≤ 기준 ${day(T)} ${hm(T)}. 특별한 사유 없으면 수행해야 합니다`]:['ok','동의 필요 (12시간 이내 부여)',`콜 ${hm(C)} > 기준 ${day(T)} ${hm(T)}. 동의하지 않으면 거부할 수 있습니다`]);
+    const T=R-720;E.push([T,'출두 12시간 전','이후 콜은 동의 필요','cons'],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
+    if(C!=null)V.push(C<=T?['warn','수행 의무 (12시간 이전 부여)',`콜 ${hm(C)} ≤ 기준 ${day(T)} ${hm(T)}. 특별한 사유 없으면 수행해야 합니다`]:['cons','동의 필요 (12시간 이내 부여)',`콜 ${hm(C)} > 기준 ${day(T)} ${hm(T)}. 동의하지 않으면 거부할 수 있습니다`]);
     else V.push(['','12시간 기준',`${day(T)} ${hm(T)} 이전 콜은 수행 의무, 이후 콜은 동의 필요`]);
   }
   if(C!=null){E.push([C,'콜 수신','','call']);
