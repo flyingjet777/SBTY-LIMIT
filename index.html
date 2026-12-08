@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="STBY 계산">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>STBY·RESV LIMIT</title>
+<meta name="claude:search" content="조종사용 스탠바이·리저브 콜 마감 계산기. 근무 형태와 출발편, 직전 도착편을 고르고 공항까지 이동시간과 준비시간을 넣으면 콜을 받을 수 있는 마지막 시각, 10시간 최소 휴식 충족 여부, 리저브 12시간 동의 규정 판정을 보여 줍니다. 시간순 타임라인 스트립과 큰 결과 시각이 있는 모바일용 계산 도구입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm cockpit briefing card; clear, legible, a little polished.
+   IDEA: a pre-flight briefing sheet split into labelled panels, like a flight plan's blocks.
+   PICTURE: deep-sky hero card with the last call time large, then a thin event strip.
+   COLOUR and TYPE: pale sky ground, white panels, deep sky blue hero, status dots; Barlow Condensed headings/times + system Korean.
+   LAYOUT: panels left, sticky result right on iPad; result first on iPhone. */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0b1015);--card:light-dark(#ffffff,#151c23);--ink:light-dark(#121a22,#e7edf2);--mute:light-dark(#66727e,#8d9aa6);--line:light-dark(#e1e7ec,#26303a);--acc:light-dark(#0b6cb3,#5db7f3);--hero:light-dark(#0b3d66,#0d2a44);--ok:light-dark(#1d7a46,#5fd08e);--bad:light-dark(#c42b2b,#ff7a6e);--warn:light-dark(#b07000,#f0b34a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding:calc(clamp(14px,3vw,28px) + env(safe-area-inset-top)) calc(max(4vw,12px) + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(max(4vw,12px) + env(safe-area-inset-left));max-width:1100px;margin:0 auto}
+.ttl{max-width:640px;margin-left:auto!important;margin-right:auto!important}@media(orientation:landscape) and (min-width:900px){.ttl{max-width:none}}
+h1{font:600 clamp(30px,6vw,40px)/1 "Barlow Condensed",sans-serif;letter-spacing:.5px;margin:0 0 14px;color:var(--hero)}
+:root[data-theme=dark] h1{color:var(--ink)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h1{color:var(--ink)}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;max-width:640px;margin:0 auto}
+@media(orientation:landscape) and (min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(14px,3vw,28px);max-width:none}}
+form{display:grid;gap:10px}
+.top{margin:0 0 4px}.top .seg button{background:var(--card)}
+.top .seg button[aria-pressed=true]{background:var(--acc)}
+.datebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:38px;border-bottom:1px solid var(--line);margin:0;font-size:16px;color:var(--ink);cursor:pointer}
+.datebtn .dt::after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect x='1' y='2.5' width='12' height='10.5' rx='2' fill='none' stroke='%23888'/%3E%3Cpath d='M1 6h12M4 1v3M10 1v3' stroke='%23888'/%3E%3C/svg%3E") no-repeat}
+.datebtn{width:138px;margin:0 auto!important;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 2px;font:inherit;font-size:16px}
+.cal{position:fixed;inset:0;background:transparent;z-index:9}
+.cal .box{position:fixed;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;width:300px;max-width:calc(100vw - 16px);box-shadow:0 10px 32px rgba(0,0,0,.22),0 0 0 1px var(--line)}
+.cal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal .hd b{font:600 22px/1 "Barlow Condensed",sans-serif}
+.cal .hd button,.cal .ft button{border:0;background:transparent;color:var(--acc);font-size:16px;min-height:40px;min-width:44px;cursor:pointer}
+.cal .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal .g span{font-size:12px;color:var(--mute);padding:4px 0}
+.cal .g button{border:0;border-radius:50%;aspect-ratio:1;min-height:0;padding:0;background:transparent;font-size:16px;cursor:pointer;color:var(--ink)}
+.cal .g button.td{outline:1px solid var(--acc)}
+.cal .g button.on{background:var(--acc);color:light-dark(#fff,#0b1015);font-weight:700}
+.cal .g .su{color:var(--bad)}
+.cal .ft{display:flex;justify-content:space-between;margin-top:8px}
+.md{display:flex;gap:6px;align-items:center}.md select{flex:1}.md span{color:var(--mute);font-size:12px}
+.card{background:var(--card);border-radius:14px;padding:12px 14px 14px;box-shadow:0 1px 2px rgba(10,30,50,.06)}
+.card header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+h2{font:600 21px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.6px;margin:0;color:var(--acc)}
+.card .v{font:600 20px/1 "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+.pair h2{font-size:clamp(17px,4.6vw,21px);white-space:nowrap}.pair .v{font-size:clamp(16px,4.4vw,20px)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:360px){.pair{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 2px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:38px;padding:4px 2px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=datetime-local],input[type=date]{width:100%;display:block;-webkit-appearance:none;appearance:none;text-align:left;min-width:0}
+input::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 4px center;padding-right:18px}
+button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 130px}.row>div:has(input[type=datetime-local]){flex-basis:200px}[hidden]{display:none!important}
+.row select{width:100%}select{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.hm select,.md select{text-align:center;text-align-last:center;padding:4px 12px 4px 2px;background-position:right 1px center;text-overflow:clip}
+.hm{display:flex;gap:6px;align-items:center;justify-content:center}.hm select{flex:0 0 66px;width:66px}.hm span{white-space:nowrap}.pair .hm{gap:3px}.pair .hm select{flex:0 0 52px;width:52px}.hm span{color:var(--mute);font-size:12px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:5px 4px;min-height:44px;font:600 17px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.4px}
+.seg button small{display:block;font:400 12px/1.3 -apple-system,system-ui,sans-serif;color:var(--mute);letter-spacing:0}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1015)}
+.seg button[aria-pressed=true] small{color:inherit;opacity:.85}
+.btn{cursor:pointer;flex:0 0 auto;font-size:14px;color:var(--acc);border:0;padding:4px 6px}
+.hint{font-size:12px;color:var(--mute);margin:8px 0 0}
+@media(orientation:landscape) and (min-width:900px){.res{position:sticky;top:calc(10px + env(safe-area-inset-top))}}
+.big{background:var(--hero);color:#fff;border-radius:16px;padding:16px 18px 14px;box-shadow:0 6px 18px rgba(11,61,102,.18)}
+.big .k{font:600 14px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.6px;color:rgba(255,255,255,.75)}
+.big .t{font:600 clamp(56px,14vw,80px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;margin-top:2px}
+.big .d{font-size:13px;color:rgba(255,255,255,.8)}
+.verd{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.18);display:grid;gap:6px}
+.verd li{font-size:13px;color:rgba(255,255,255,.8);padding-left:16px;position:relative}
+.verd li::before{content:"";position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+.verd li b{color:#fff;font-weight:600;margin-right:6px}
+.verd .ok::before{background:#5fd08e}.verd .bad::before{background:#ff7a6e}.verd .warn::before{background:#f0b34a}
+.verd .bad b{color:#ffb1a8}
+.strip{margin:14px 0 0;padding:12px 14px;list-style:none;background:var(--card);border-radius:14px}
+.strip li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:4px 0 4px 16px;position:relative;align-items:baseline;border-left:1px solid var(--line)}
+.strip li::before{content:"";position:absolute;left:-5px;top:11px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--mute)}
+.strip .tm{font:600 19px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.strip .tm small{display:block;font:400 10px -apple-system,system-ui,sans-serif;color:var(--mute)}
+.strip .ev{font-size:13px}.strip .ev small{display:block;color:var(--mute);font-size:11px}
+.strip .acc::before{border-color:var(--acc);background:var(--acc)}
+.strip .bad::before{border-color:var(--bad)}.strip .ok::before{border-color:var(--ok)}
+.strip .call::before{border-color:var(--warn);background:var(--warn)}
+.note{font-size:11px;color:var(--mute);margin:8px 2px 0}
+@media(prefers-reduced-motion:no-preference){.seg button{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1 class="ttl">STBY·RESV LIMIT</h1>
+<div class="grid">
+<form id="f" autocomplete="off" onsubmit="return false">
+<div class="top"><div class="seg" id="typeSeg"><button type="button" data-v="stbyA">STBY<small>0700-1900</small></button><button type="button" data-v="stbyB">STBY<small>1100-2300</small></button><button type="button" data-v="resv">RESV<small>0000-2400</small></button></div></div>
+  <section class="card">
+    <header><h2>DUTY</h2><span class="v" id="vDuty"></span></header>
+    <label for="fl">편명</label><select id="fl" style="width:100%"></select>
+    <div class="row">
+      <div><label>출발일</label><button type="button" class="datebtn" data-k="s" aria-label="출발일"><span class="dt" id="sDt">날짜 선택</span></button></div>
+      <div><label>출발시각</label><div class="hm"><select id="sh"></select><span>:</span><select id="sm"></select></div></div>
+    </div>
+    <p class="hint" id="winTxt"></p>
+  </section>
+  <section class="card">
+    <header><h2>AIRPORT SHOW UP TIME</h2><span class="v" id="vShow"></span></header>
+    <label>STD 전</label>
+    <div class="hm"><select id="rh"></select><span>시간</span><select id="rm"></select><span>분</span></div>
+  </section>
+  <section class="card">
+    <header><h2>MINIMUM REST</h2><span class="v">10 HR</span></header>
+    <label for="pf">PREV FLT</label><select id="pf" style="width:100%"></select>
+    <div class="row">
+      <div><label>도착일</label><button type="button" class="datebtn" data-k="p" aria-label="도착일"><span class="dt" id="pDt">날짜 선택</span></button></div>
+      <div><label>도착시각</label><div class="hm"><select id="ph"></select><span>:</span><select id="pm"></select></div></div>
+    </div>
+    <p class="hint">REST PERIOD 는 RAMP-IN + 30 MIN 부터 시작</p>
+  </section>
+  <div class="pair">
+  <section class="card">
+    <header><h2>MAKEUP TIME</h2><span class="v" id="vMk"></span></header>
+    <label>준비시간</label>
+    <div class="seg" id="prepSeg"><button type="button" data-v="30">30분</button><button type="button" data-v="60">1시간</button></div>
+  </section>
+  <section class="card">
+    <header><h2>TRAVEL TIME</h2><span class="v" id="vTr"></span></header>
+    <label>공항까지</label>
+    <div class="hm"><select id="th"></select><span>시간</span><select id="tm"></select><span>분</span></div>
+  </section>
+  </div>
+  <section class="card">
+    <header><h2>CALL RECEIVE TIME</h2></header>
+    <label>편조팀 콜 수신 시각</label>
+    <div class="row">
+      <div><button type="button" class="datebtn" data-k="c" aria-label="콜 수신 날짜"><span class="dt" id="cDt">날짜 선택</span></button></div>
+      <div><div class="hm"><select id="ch"></select><span>:</span><select id="cm"></select></div></div>
+    </div>
+    <div class="row" style="margin-top:6px;justify-content:flex-end"><button type="button" class="btn" id="now">지금</button><button type="button" class="btn" id="clr">지우기</button></div>
+  </section>
+  <p class="note">편명별 시각은 2026년 12월 항공편 추적 사이트(FlightStats, Trip.com, Airportia) 교차 확인 값이며 회사 공식 시간표가 아닙니다. 딜레이나 변경이 있으면 날짜와 시각을 직접 고쳐 주세요.</p>
+</form>
+<section class="res" aria-live="polite">
+  <div class="big"><div class="k">LAST CALL TIME · 콜을 받을 수 있는 마지막 시각</div><div class="t" id="L">--:--</div><div class="d" id="Ld"></div><ul class="verd" id="verd"></ul></div>
+  <ol class="strip" id="strip"></ol>
+  <p class="note">출두 = STD − SHOW UP TIME, 최소 휴식 10시간(REST는 도착 + 30분부터) 기준의 참고용 결과입니다. 최종 판단은 회사 규정 원문을 따릅니다.</p>
+</section>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='stbycalc.v4';
+const pad=n=>String(n).padStart(2,'0');
+const W=['일','월','화','수','목','금','토'];
+const hm=v=>{const d=new Date(v*60000);return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`};
+const day=v=>{const d=new Date(v*60000);return `${d.getUTCMonth()+1}/${d.getUTCDate()}(${W[d.getUTCDay()]})`};
+const dur=m=>{const s=m<0?'-':'';m=Math.abs(m);const h=Math.floor(m/60);return h?`${s}${h}시간 ${pad(m%60)}분`:`${s}${m}분`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=(a,b,st=1)=>{const r=[];for(let i=a;i<=b;i+=st)r.push(i);return r};
+const opts=(el,arr,blank)=>{el.innerHTML=(blank?'<option value="">--</option>':'')+arr.map(v=>`<option value="${v}">${pad(v)}</option>`).join('')};
+// minutes since epoch, KST wall clock
+const nowK=()=>Math.floor(Date.now()/60000)+540;
+const parts=v=>{const d=new Date(v*60000);return [d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()]};
+// month/day without year: pick the year that puts the date closest to today
+const mk=(mo,dy,h,mi)=>{if(mo===''||mo==null)return null;const y=new Date(nowK()*60000).getUTCFullYear();let best=null;for(const yy of [y-1,y,y+1]){const ml=new Date(Date.UTC(yy,mo,0)).getUTCDate();const v=Date.UTC(yy,mo-1,Math.min(dy,ml),h,mi)/60000;if(best==null||Math.abs(v-nowK())<Math.abs(best-nowK()))best=v}return best};
+// ICN 출발 STD / ICN 도착 STA (2026-12 웹 교차 확인 값)
+const DEP=[['OZ102','09:00','ICN-NRT'],['OZ202','12:30','ICN-LAX'],['OZ741','18:05','ICN-BKK'],['OZ601','20:00','ICN-SYD'],['OZ204','21:30','ICN-LAX']];
+const ARR=[['OZ203','06:10','LAX-ICN'],['OZ742','06:55','BKK-ICN'],['OZ201','15:35','LAX-ICN'],['OZ101','15:55','NRT-ICN'],['OZ602','19:00','SYD-ICN']];
+const WIN={stbyA:[7,19,'STBY 0700-1900 (출두시각 기준)'],stbyB:[11,23,'STBY 1100-2300 (출두시각 기준)'],resv:[0,24,'RESV 0000-2400']};
+opts($('ch'),rng(0,23),1);opts($('cm'),rng(0,59),1);
+for(const k of ['sh','ph'])opts($(k),rng(0,23));for(const k of ['sm','pm'])opts($(k),rng(0,55,5));
+opts($('rh'),rng(0,3));opts($('rm'),rng(0,55,5));opts($('th'),rng(0,3));opts($('tm'),[0,15,30,45]);
+const flOpts=(el,list)=>{el.innerHTML='<option value="">직접 입력</option>'+list.map(f=>`<option value="${f[0]}">${f[0]} ${f[2]}</option>`).join('')};
+flOpts($('fl'),DEP);flOpts($('pf'),ARR);
+
+const t0=nowK(),isoD=v=>new Date(v*60000).toISOString().slice(0,10);
+let st={type:'stbyA',fl:'OZ202',sD:isoD(t0+1440),sh:12,sm:30,rh:1,rm:35,pf:'OZ201',pD:isoD(t0),ph:15,pm:35,tt:60,prep:30,cD:'',ch:'',cm:''};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const seg=(id,val)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==String(val))};
+const F=['fl','sh','sm','rh','rm','pf','ph','pm','ch','cm'];
+const load=()=>{for(const k of F)$(k).value=st[k];$('th').value=Math.floor(st.tt/60);$('tm').value=st.tt%60;seg('typeSeg',st.type);seg('prepSeg',st.prep)};
+
+function calc(){
+  const dm=(d,h,m)=>d?Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),+h,+m)/60000:null;
+  const S=dm(st.sD,st.sh,st.sm),P=dm(st.pD,st.ph,st.pm);
+  for(const k of ['s','p','c'])$(k+'Dt').textContent=st[k+'D']?day(dm(st[k+'D'],0,0)):'날짜 선택';
+  const C=(!st.cD||st.ch===''||st.cm==='')?null:dm(st.cD,st.ch,st.cm);
+  const w=WIN[st.type];
+  $('winTxt').textContent=w[2];
+  $('vShow').textContent=`− ${st.rh}:${pad(st.rm)}`;$('vTr').textContent=`${Math.floor(st.tt/60)}:${pad(st.tt%60)}`;$('vMk').textContent=st.prep==60?'1:00':'0:30';
+  const fd=DEP.find(x=>x[0]==st.fl);$('vDuty').textContent=fd?fd[0]:'';
+  const V=[],E=[];
+  if(S==null){$('L').textContent='--:--';$('verd').innerHTML='';$('strip').innerHTML='';return}
+  const R=S-(st.rh*60+st.rm),Dp=R-st.tt,L=Dp-st.prep;
+  // duty band is on the report date
+  const D=Math.floor(R/1440)*1440,WS=D+w[0]*60,WE=D+w[1]*60;
+  $('L').textContent=hm(L);$('L').style.color='';
+  $('Ld').textContent=`${day(L)} · 준비 ${st.prep}분 + 이동 ${dur(st.tt)}`;
+  E.push([L,'콜 수신 마감','이 시각까지 콜을 받아야 출두 가능','acc'],[Dp,'자택 출발','',''],[R,'인천공항 출두',`STD − ${st.rh}:${pad(st.rm)}`,'acc'],[S,'STD'+(st.fl?' '+st.fl:''),'','']);
+  if(P!=null){
+    const RS=P+30,rest=R-RS;E.push([P,'PREV FLT 도착'+(st.pf?' '+st.pf:''),'',''],[RS,'REST 시작','도착 + 30분',''],[RS+600,'10시간 휴식 충족 시각',`이후 출두 가능 (STD ${hm(RS+600+st.rh*60+st.rm)} 이후)`,rest>=600?'ok':'bad']);
+    V.push(rest>=600?['ok','최소 휴식 충족',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)} (여유 ${dur(rest-600)})`]:['bad','최소 휴식 미달',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)}, ${dur(600-rest)} 부족. 가장 이른 출두 ${day(RS+600)} ${hm(RS+600)}`]);
+    if(WS-RS<600&&WS>RS)V.push(['warn',(st.type=='resv'?'RESV':'STBY')+' 시작 전 휴식 10시간 미만',`REST 시작부터 ${dur(WS-RS)}. 대기 자체를 근무로 보는지 확인이 필요합니다`]);
+  }
+  if(st.type!='resv'){
+    E.push([WS,'STBY 시작','',''],[WE,'STBY 종료','','']);
+    V.push(R>=WS&&R<=WE?['ok','대기 시간대 안의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 안에 있습니다. 대기 시작 전에도 임무 부여가 가능합니다`]:['warn','대기 시간대 밖의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 밖입니다. 이 STBY로 부여 가능한 근무인지 확인이 필요합니다`]);
+  }else{
+    const T=R-720;E.push([T,'출두 12시간 전','이후 콜은 동의 필요',''],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
+    if(C!=null)V.push(C<=T?['warn','수행 의무 (12시간 이전 부여)',`콜 ${hm(C)} ≤ 기준 ${day(T)} ${hm(T)}. 특별한 사유 없으면 수행해야 합니다`]:['ok','동의 필요 (12시간 이내 부여)',`콜 ${hm(C)} > 기준 ${day(T)} ${hm(T)}. 동의하지 않으면 거부할 수 있습니다`]);
+    else V.push(['','12시간 기준',`${day(T)} ${hm(T)} 이전 콜은 수행 의무, 이후 콜은 동의 필요`]);
+  }
+  if(C!=null){E.push([C,'콜 수신','','call']);
+    V.unshift(C<=L?['ok','시간 안에 출두 가능',`콜 ${hm(C)}, 마감까지 ${dur(L-C)} 여유`]:['bad','출두시각 내 도착 불가',`콜 ${hm(C)}, 마감 ${hm(L)}보다 ${dur(C-L)} 늦습니다`]);
+    if(C>L)$('L').style.color='#ffb1a8';
+  }
+  $('verd').innerHTML=V.map(v=>`<li class="${v[0]}"><b>${esc(v[1])}</b>${esc(v[2])}</li>`).join('');
+  E.sort((a,b)=>a[0]-b[0]);
+  $('strip').innerHTML=E.map(e=>`<li class="${e[3]}"><div class="tm">${hm(e[0])}<small>${day(e[0])}</small></div><div class="ev">${esc(e[1])}${e[2]?`<small>${esc(e[2])}</small>`:''}</div></li>`).join('');
+}
+const upd=()=>{save();calc()};
+for(const k of ['sh','sm','rh','rm','ph','pm'])$(k).addEventListener('change',e=>{st[k]=+e.target.value;upd()});
+for(const k of ['ch','cm'])$(k).addEventListener('change',e=>{st[k]=e.target.value===''?'':+e.target.value;upd()});
+$('fl').addEventListener('change',e=>{st.fl=e.target.value;const f=DEP.find(x=>x[0]==st.fl);if(f){[st.sh,st.sm]=f[1].split(':').map(Number);load()}upd()});
+$('pf').addEventListener('change',e=>{st.pf=e.target.value;const f=ARR.find(x=>x[0]==st.pf);if(f){if(st.sD)st.pD=isoD(Date.UTC(+st.sD.slice(0,4),+st.sD.slice(5,7)-1,+st.sD.slice(8,10))/60000-1440);[st.ph,st.pm]=f[1].split(':').map(Number);load()}upd()});
+const setT=()=>{st.tt=+$('th').value*60+ +$('tm').value;upd()};
+$('th').addEventListener('change',setT);$('tm').addEventListener('change',setT);
+$('typeSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;st.type=v;seg('typeSeg',v);upd()});
+$('prepSeg').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;st.prep=+v;seg('prepSeg',v);upd()});
+// in-page calendar (the native picker can be blocked inside the viewer frame)
+let calK=null,calY=0,calM=0;
+const calEl=document.createElement('div');calEl.className='cal';calEl.hidden=true;document.body.appendChild(calEl);
+const drawCal=()=>{const sel=st[calK+'D'],td=isoD(nowK());const first=new Date(Date.UTC(calY,calM,1)).getUTCDay(),n=new Date(Date.UTC(calY,calM+1,0)).getUTCDate();
+  let g=W.map((w,i)=>`<span class="${i==0?'su':''}">${w}</span>`).join('')+'<span></span>'.repeat(first);
+  for(let d=1;d<=n;d++){const iso=`${calY}-${pad(calM+1)}-${pad(d)}`;g+=`<button type="button" data-d="${iso}" class="${iso==sel?'on':''} ${iso==td?'td':''} ${(first+d-1)%7==0?'su':''}">${d}</button>`}
+  calEl.innerHTML=`<div class="box" role="dialog" aria-label="날짜 선택"><div class="hd"><button type="button" data-n="-1" aria-label="이전 달">‹</button><b>${calY}. ${calM+1}</b><button type="button" data-n="1" aria-label="다음 달">›</button></div><div class="g">${g}</div><div class="ft"><button type="button" data-t="1">오늘</button><button type="button" data-x="1">닫기</button></div></div>`};
+const place=()=>{const b=document.querySelector(`.datebtn[data-k=${calK}]`),bx=calEl.firstChild;if(!b||!bx)return;const r=b.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=bx.offsetWidth,h=bx.offsetHeight;
+  let left=Math.min(Math.max(8,r.left+r.width/2-w/2),vw-w-8),top=r.bottom+6;if(top+h>vh-8)top=Math.max(8,r.top-h-6);bx.style.left=left+'px';bx.style.top=top+'px'};
+const openCal=k=>{calK=k;const v=st[k+'D']||isoD(nowK());calY=+v.slice(0,4);calM=+v.slice(5,7)-1;drawCal();calEl.hidden=false;place()};
+const pick=iso=>{st[calK+'D']=iso;if(calK=='c'){if(st.ch==='')st.ch=0;if(st.cm==='')st.cm=0}calEl.hidden=true;load();upd()};
+calEl.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===calEl){calEl.hidden=true;return}if(!b)return;
+  if(b.dataset.n){calM+=+b.dataset.n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}drawCal();place()}
+  else if(b.dataset.d)pick(b.dataset.d);else if(b.dataset.t)pick(isoD(nowK()));else if(b.dataset.x)calEl.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')calEl.hidden=true});
+addEventListener('resize',()=>{if(!calEl.hidden)place()});
+for(const b of document.querySelectorAll('.datebtn'))b.addEventListener('click',()=>openCal(b.dataset.k));
+$('now').addEventListener('click',()=>{const n=nowK();st.cD=isoD(n);[,,st.ch,st.cm]=parts(n);load();upd()});
+$('clr').addEventListener('click',()=>{st.cD=st.ch=st.cm='';load();upd()});
+load();calc();
+}
+</script>
+</body>
+</html>
