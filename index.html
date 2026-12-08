@@ -95,6 +95,7 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 .strip .acc::before{border-color:var(--acc);background:var(--acc)}
 .strip .bad::before{border-color:var(--bad)}.strip .ok::before{border-color:var(--ok)}
 .strip .cons::before{border-color:var(--bad);background:var(--bad)}.strip .cons .ev{color:var(--bad)}
+.strip .win::before{border-color:var(--ok);background:var(--ok)}
 .strip .call::before{border-color:var(--warn);background:var(--warn)}
 .note{font-size:11px;color:var(--mute);margin:8px 2px 0}
 @media(prefers-reduced-motion:no-preference){.seg button{transition:background .15s,color .15s}}
@@ -220,10 +221,10 @@ function calc(){
     if(WS<RS+600){illegal=1;V.unshift(['bad',(st.type=='resv'?'RESV':'STBY')+' 배정 불가 (최소 휴식 미충족)',`${(st.type=='resv'?'RESV':'STBY')} 시작 ${day(WS)} ${hm(WS)}이 10시간 휴식 충족 ${day(RS+600)} ${hm(RS+600)}보다 ${dur(RS+600-WS)} 빠릅니다. 모든 근무·대기는 최소 휴식 충족 이후에만 시작할 수 있습니다`])}
   }
   if(st.type!='resv'){
-    E.push([WS,'STBY 시작','',''],[WE,'STBY 종료','','']);
+    E.push([WS,'STBY 시작','','win'],[WE,'STBY 종료','','win']);
     V.push(R>=WS&&R<=WE?['ok','대기 시간대 안의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 안에 있습니다. 대기 시작 전에도 임무 부여가 가능합니다`]:['warn','대기 시간대 밖의 출두',`출두 ${day(R)} ${hm(R)}가 대기 ${hm(WS)}–${hm(WE)} 밖입니다. 이 STBY로 부여 가능한 근무인지 확인이 필요합니다`]);
   }else{
-    const T=R-720;E.push([T,'SHOWUP 12시간 전','이후 콜은 동의 필요','cons'],[WS,'RESV 시작','',''],[WE,'RESV 종료 (24:00)','','']);
+    const T=R-720;E.push([T,'SHOWUP 12시간 전','이후 콜은 동의 필요','cons'],[WS,'RESV 시작','','win'],[WE,'RESV 종료 (24:00)','','win']);
     if(C!=null)V.push(C<=T?['warn','수행 의무 (12시간 이전 부여)',`콜 ${hm(C)} ≤ 기준 ${day(T)} ${hm(T)}. 특별한 사유 없으면 수행해야 합니다`]:['cons','동의 필요 (12시간 이내 부여)',`콜 ${hm(C)} > 기준 ${day(T)} ${hm(T)}. 동의하지 않으면 거부할 수 있습니다`]);
     else V.push(['','12시간 기준',`${day(T)} ${hm(T)} 이전 콜은 수행 의무, 이후 콜은 동의 필요`]);
   }
