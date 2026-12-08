@@ -7,6 +7,7 @@ STBY/RESV 근무 중 편조팀 콜을 받을 수 있는 **마지막 시각(LAST 
 - 출두시각 = STD − AIRPORT SHOW UP TIME (기본 1:35)
 - LAST CALL TIME = 출두시각 − TRAVEL TIME − MAKEUP TIME
 - MINIMUM REST: REST PERIOD는 PREV FLT RAMP-IN + 30분부터 시작, 출두까지 10시간 이상이면 충족
+- STBY/RESV를 포함한 모든 다음 근무·대기는 최소 휴식 충족 이후에만 시작 가능 (아니면 배정 불가)
 - STBY 0700-1900 / STBY 1100-2300: 출두시각이 대기 시간대 안에 있는지 확인
 - RESV 0000-2400: 콜이 출두 12시간 전 이전이면 수행 의무, 이후면 동의 필요
 

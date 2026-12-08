@@ -201,7 +201,7 @@ function calc(){
   $('winTxt').textContent=w[2];
   $('vShow').textContent=`− ${st.rh}:${pad(st.rm)}`;$('vTr').textContent=`${Math.floor(st.tt/60)}:${pad(st.tt%60)}`;$('vMk').textContent=st.prep==60?'1:00':'0:30';
   const fd=DEP.find(x=>x[0]==st.fl);$('vDuty').textContent=fd?fd[0]:'';
-  const V=[],E=[];
+  const V=[],E=[];let illegal=0;
   if(S==null){$('L').textContent='--:--';$('verd').innerHTML='';$('strip').innerHTML='';return}
   const R=S-(st.rh*60+st.rm),Dp=R-st.tt,L=Dp-st.prep;
   // duty band is on the report date
@@ -212,7 +212,7 @@ function calc(){
   if(P!=null){
     const RS=P+30,rest=R-RS;E.push([P,'PREV FLT 도착'+(st.pf?' '+st.pf:''),'',''],[RS,'REST 시작','도착 + 30분',''],[RS+600,'10시간 휴식 충족 시각',`이후 출두 가능 (STD ${hm(RS+600+st.rh*60+st.rm)} 이후)`,rest>=600?'ok':'bad']);
     V.push(rest>=600?['ok','최소 휴식 충족',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)} (여유 ${dur(rest-600)})`]:['bad','최소 휴식 미달',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)}, ${dur(600-rest)} 부족. 가장 이른 출두 ${day(RS+600)} ${hm(RS+600)}`]);
-    if(WS-RS<600&&WS>RS)V.push(['warn',(st.type=='resv'?'RESV':'STBY')+' 시작 전 휴식 10시간 미만',`REST 시작부터 ${dur(WS-RS)}. 대기 자체를 근무로 보는지 확인이 필요합니다`]);
+    if(WS<RS+600){illegal=1;V.unshift(['bad',(st.type=='resv'?'RESV':'STBY')+' 배정 불가 (최소 휴식 미충족)',`${(st.type=='resv'?'RESV':'STBY')} 시작 ${day(WS)} ${hm(WS)}이 10시간 휴식 충족 ${day(RS+600)} ${hm(RS+600)}보다 ${dur(RS+600-WS)} 빠릅니다. 모든 근무·대기는 최소 휴식 충족 이후에만 시작할 수 있습니다`])}
   }
   if(st.type!='resv'){
     E.push([WS,'STBY 시작','',''],[WE,'STBY 종료','','']);
@@ -226,6 +226,7 @@ function calc(){
     V.unshift(C<=L?['ok','시간 안에 출두 가능',`콜 ${hm(C)}, 마감까지 ${dur(L-C)} 여유`]:['bad','출두시각 내 도착 불가',`콜 ${hm(C)}, 마감 ${hm(L)}보다 ${dur(C-L)} 늦습니다`]);
     if(C>L)$('L').style.color='#ffb1a8';
   }
+  if(illegal)for(const e of E)if(/^(STBY|RESV) 시작/.test(e[1]))e[3]='cons';
   $('verd').innerHTML=V.map(v=>`<li class="${v[0]}"><b>${esc(v[1])}</b>${esc(v[2])}</li>`).join('');
   E.sort((a,b)=>a[0]-b[0]);
   $('strip').innerHTML=E.map(e=>`<li class="${e[3]}"><div class="tm">${hm(e[0])}<small>${day(e[0])}</small></div><div class="ev">${esc(e[1])}${e[2]?`<small>${esc(e[2])}</small>`:''}</div></li>`).join('');
