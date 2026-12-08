@@ -157,7 +157,7 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 <section class="res" aria-live="polite">
   <div class="big"><div class="k">LAST CALL TIME · 콜을 받을 수 있는 마지막 시각</div><div class="t" id="L">--:--</div><div class="d" id="Ld"></div><ul class="verd" id="verd"></ul></div>
   <ol class="strip" id="strip"></ol>
-  <p class="note">출두 = STD − SHOW UP TIME, 최소 휴식 10시간(REST는 도착 + 30분부터) 기준의 참고용 결과입니다. 최종 판단은 회사 규정 원문을 따릅니다.</p>
+  <p class="note">출두 = STD − SHOW UP TIME, 최소 휴식 10시간(REST는 RAMP-IN + 30분부터) 기준의 참고용 결과입니다. 최종 판단은 회사 규정 원문을 따릅니다.</p>
 </section>
 </div>
 </main>
@@ -216,8 +216,8 @@ function calc(){
   $('Ld').textContent=`${day(L)} · 준비 ${st.prep}분 + 이동 ${dur(st.tt)}`;
   E.push([L,'콜 수신 마감','이 시각까지 콜을 받아야 출두 가능','acc'],[Dp,'자택 출발','',''],[R,'인천공항 출두',`STD − ${st.rh}:${pad(st.rm)}`,'acc'],[S,'STD'+(st.fl?' '+st.fl:''),'','']);
   if(P!=null){
-    const RS=P+30,rest=R-RS;E.push([P,'PREV FLT 도착'+(st.pf?' '+st.pf:''),'',''],[RS,'REST 시작','도착 + 30분',''],[RS+600,'10시간 휴식 충족 시각',`이후 출두 가능 (STD ${hm(RS+600+st.rh*60+st.rm)} 이후)`,rest>=600?'ok':'bad']);
-    V.push(rest>=600?['ok','최소 휴식 충족',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)} (여유 ${dur(rest-600)})`]:['bad','최소 휴식 미달',`REST 시작(도착+30분)부터 출두까지 ${dur(rest)}, ${dur(600-rest)} 부족. 가장 이른 출두 ${day(RS+600)} ${hm(RS+600)}`]);
+    const RS=P+30,rest=R-RS;E.push([P,'PREV FLT 도착'+(st.pf?' '+st.pf:''),'',''],[RS,'REST 시작','RAMP-IN + 30분',''],[RS+600,'10시간 휴식 충족 시각',`이후 출두 가능 (STD ${hm(RS+600+st.rh*60+st.rm)} 이후)`,rest>=600?'ok':'bad']);
+    V.push(rest>=600?['ok','최소 휴식 충족',`REST 시작(RAMP-IN+30분)부터 출두까지 ${dur(rest)} (여유 ${dur(rest-600)})`]:['bad','최소 휴식 미달',`REST 시작(RAMP-IN+30분)부터 출두까지 ${dur(rest)}, ${dur(600-rest)} 부족. 가장 이른 출두 ${day(RS+600)} ${hm(RS+600)}`]);
     if(WS<RS+600){illegal=1;V.unshift(['bad',(st.type=='resv'?'RESV':'STBY')+' 배정 불가 (최소 휴식 미충족)',`${(st.type=='resv'?'RESV':'STBY')} 시작 ${day(WS)} ${hm(WS)}이 10시간 휴식 충족 ${day(RS+600)} ${hm(RS+600)}보다 ${dur(RS+600-WS)} 빠릅니다. 모든 근무·대기는 최소 휴식 충족 이후에만 시작할 수 있습니다`])}
   }
   if(st.type!='resv'){
