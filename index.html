@@ -108,7 +108,7 @@ button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
 <form id="f" autocomplete="off" onsubmit="return false">
 <section class="card top">
     <header><h2>DATE</h2><button type="button" class="datebtn hd" data-k="d" aria-label="근무일"><span class="dt" id="dDt">날짜 선택</span></button></header>
-    <div class="seg" id="typeSeg"><button type="button" data-v="stbyA">STBY<small>0700-1900</small></button><button type="button" data-v="stbyB">STBY<small>1100-2300</small></button><button type="button" data-v="resv">RESV<small>0000-2400</small></button></div>
+    <div class="seg" id="typeSeg"><button type="button" data-v="stbyA">STBY<small>0700-1900</small></button><button type="button" data-v="stbyB">STBY<small>1000-2200</small></button><button type="button" data-v="resv">RESV<small>0000-2400</small></button></div>
   </section>
   <section class="card">
     <header><h2>DUTY</h2><span class="v" id="vDuty"></span></header>
@@ -182,7 +182,7 @@ const mk=(mo,dy,h,mi)=>{if(mo===''||mo==null)return null;const y=new Date(nowK()
 const DEP=[['KE011','19:40','ICN-LAX'],['KE015','12:30','ICN-LAX'],['KE019','21:30','ICN-LAX'],['KE081','10:00','ICN-JFK'],['KE403','20:00','ICN-SYD']];
 // ICN 도착 STA: 대한항공 A380 및 A380 혼용 인바운드편 (기장님 제공 2026-12 통합 스케줄, 범위는 늦은 쪽)
 const ARR=[['KE012','04:20','LAX-ICN'],['KE016','15:35','LAX-ICN'],['KE020','06:10','LAX-ICN'],['KE082','17:45','JFK-ICN'],['KE404','19:00','SYD-ICN']];
-const WIN={stbyA:[7,19,'STBY 0700-1900 (출두시각 기준)'],stbyB:[11,23,'STBY 1100-2300 (출두시각 기준)'],resv:[0,24,'RESV 0000-2400']};
+const WIN={stbyA:[7,19,'STBY 0700-1900 (출두시각 기준)'],stbyB:[10,22,'STBY 1000-2200 (출두시각 기준)'],resv:[0,24,'RESV 0000-2400']};
 opts($('ch'),rng(0,23),1);opts($('cm'),rng(0,59),1);
 for(const k of ['sh','ph'])opts($(k),rng(0,23));for(const k of ['sm','pm'])opts($(k),rng(0,55,5));
 opts($('rh'),rng(0,3));opts($('rm'),rng(0,55,5));opts($('th'),rng(0,3));opts($('tm'),[0,15,30,45]);
