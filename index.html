@@ -180,8 +180,8 @@ const parts=v=>{const d=new Date(v*60000);return [d.getUTCMonth()+1,d.getUTCDate
 const mk=(mo,dy,h,mi)=>{if(mo===''||mo==null)return null;const y=new Date(nowK()*60000).getUTCFullYear();let best=null;for(const yy of [y-1,y,y+1]){const ml=new Date(Date.UTC(yy,mo,0)).getUTCDate();const v=Date.UTC(yy,mo-1,Math.min(dy,ml),h,mi)/60000;if(best==null||Math.abs(v-nowK())<Math.abs(best-nowK()))best=v}return best};
 // ICN 출발 STD: 대한항공 A380 및 A380 혼용편 (기장님 제공 2026-12 통합 스케줄)
 const DEP=[['KE011','19:40','ICN-LAX (747/380)'],['KE015','12:30','ICN-LAX'],['KE019','21:30','ICN-LAX'],['KE081','10:00','ICN-JFK'],['KE403','20:00','ICN-SYD']];
-// ICN 도착 STA (2026-12 웹 교차 확인 값, 아시아나 편명 그대로)
-const ARR=[['OZ203','06:10','LAX-ICN'],['OZ742','06:55','BKK-ICN'],['OZ201','15:35','LAX-ICN'],['OZ101','15:55','NRT-ICN'],['OZ602','19:00','SYD-ICN']];
+// ICN 도착 STA: 대한항공 A380 및 A380 혼용 인바운드편 (기장님 제공 2026-12 통합 스케줄, 범위는 늦은 쪽)
+const ARR=[['KE012','04:20','LAX-ICN (747/380)'],['KE016','15:35','LAX-ICN'],['KE020','06:10','LAX-ICN'],['KE082','17:45','JFK-ICN'],['KE404','19:00','SYD-ICN']];
 const WIN={stbyA:[7,19,'STBY 0700-1900 (출두시각 기준)'],stbyB:[11,23,'STBY 1100-2300 (출두시각 기준)'],resv:[0,24,'RESV 0000-2400']};
 opts($('ch'),rng(0,23),1);opts($('cm'),rng(0,59),1);
 for(const k of ['sh','ph'])opts($(k),rng(0,23));for(const k of ['sm','pm'])opts($(k),rng(0,55,5));
@@ -190,10 +190,11 @@ const flOpts=(el,list)=>{el.innerHTML='<option value="">직접 입력</option>'+
 flOpts($('fl'),DEP);flOpts($('pf'),ARR);
 
 const t0=nowK(),isoD=v=>new Date(v*60000).toISOString().slice(0,10);
-let st={type:'stbyA',dD:isoD(t0),fl:'KE015',sD:isoD(t0+1440),sh:12,sm:30,rh:1,rm:35,pf:'OZ201',pD:isoD(t0),ph:15,pm:35,tt:60,prep:30,cD:'',ch:'',cm:''};
+let st={type:'stbyA',dD:isoD(t0),fl:'KE015',sD:isoD(t0+1440),sh:12,sm:30,rh:1,rm:35,pf:'KE016',pD:isoD(t0),ph:15,pm:35,tt:60,prep:30,cD:'',ch:'',cm:''};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st=Object.assign(st,s)}catch(e){}
 // dates always start from the day the app is opened
 if(st.fl&&!DEP.some(x=>x[0]==st.fl)){st.fl='KE015';st.sh=12;st.sm=30}
+if(st.pf&&!ARR.some(x=>x[0]==st.pf)){st.pf='KE016';st.ph=15;st.pm=35}
 st.dD=isoD(t0);st.sD=st.dD;st.pD=isoD(t0-1440);st.cD='';st.ch='';st.cm='';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const seg=(id,val)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==String(val))};
